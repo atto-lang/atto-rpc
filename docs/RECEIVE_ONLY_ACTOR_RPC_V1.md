@@ -25,3 +25,11 @@ Reuse atto-rpc #7 / legacy oreslang-rpc #16 checked generator work, including ca
 
 ## Acceptance
 Positive: approved Deposit and GetBalance operations produce deterministic wrappers; ingress delivers typed DATA to receive. Negative: undeclared/public method, lifecycle, state accessor, ambiguous IDs, mismatched schema, disallowed payload and unknown operation never produce an admitted operation. Generator cannot export even a public helper absent from the explicit receive manifest. No direct source-method server dispatch. Existing RPC/HTTP schema graph regression suite remains required. Current state: no generator code or CI executed for this proposal; dependency #7 remains open and must be reconciled before implementation.
+
+## RPC actor sugar integration (proposed)
+
+The companion spec now proposes `define rpc actor` and explicitly marked instance methods. A compiler may construct the explicit protocol mapping from those declarations only after stable IDs, schemas and exposure rules are validated. The generator consumes the resulting closed manifest exactly as for an ordinary manually declared receive protocol. It must not scan runtime class methods or emit server code that calls them. Adding a public helper cannot expand the published surface.
+
+A synthesized receive forwards and settles by default; a user-defined receive takes precedence. The application may reject, forward once and inspect the typed outcome before settling, or handle ordinary DATA separately. The forwarding operation is bound to the current delivered request, not a method string, and is unavailable to a transport adapter. The adapter emits only canonical DATA admission, and client wrappers use send/ask. No automatic forwarding on user receive fallthrough or error.
+
+Require golden tests for both default and explicit receive, deterministic manifest bytes, method reordering without ID drift, unmarked helpers, duplicate IDs, rejected requests, duplicate forwarding and late settlement. Do not publish a generated client until the checked generator dependency and compiled guest trace gates pass. Unary is the initial profile; streaming needs a separate lifecycle and backpressure contract.

@@ -1,0 +1,4 @@
+# Distributed actor state transport v0 (proposal)
+Define versioned envelopes containing logical actor ID, request ID, operation, schema ID, fencing epoch and bounded payload. Authenticate peers and authorize actor namespace and operation independently of routing. Never deserialize raw pointers or native object layouts.
+Distinguish unavailable, stale epoch, incompatible schema, unauthorized, overloaded and unknown outcome. Retry only with the same authenticated request ID; no exactly-once transport claim. Bound frame length before allocation, reject malformed lengths and enforce backpressure and deadlines.
+Acceptance: identical canonical fixtures in C++, Go, Java, Scala, Erlang and Rust; malformed frames, replay, cross-namespace denial, duplicate requests, timeout after commit and version mismatch. Wire encoding selection remains open pending existing protocol review.

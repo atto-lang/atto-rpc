@@ -8,6 +8,7 @@ on:
       - 'verification/actor-aggregate-credit-symbolic.smt2'
       - 'verification/actor-header-count-credit.smt2'
       - 'verification/actor-credit-u64.smt2'
+      - 'verification/actor-suspended-cancellation.mjs'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
   push:
@@ -37,6 +38,8 @@ jobs:
           node verification/actor-aggregate-stream-credit.mjs
           node verification/actor-aggregate-connection-credit.mjs
           node verification/actor-credit-interleavings.mjs
+          test "$(git hash-object verification/actor-suspended-cancellation.mjs)" = c26457a99c3fa3afd3c691632d2dd242c880ec64
+          node verification/actor-suspended-cancellation.mjs
           test "$(git hash-object verification/actor-aggregate-credit-symbolic.smt2)" = 64775c0e94f40e48f2b460477bc85211c16d554c
           z3 -smt2 verification/actor-aggregate-credit-symbolic.smt2 > "$RUNNER_TEMP/aggregate-proof.txt"
           printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/aggregate-expected.txt"

@@ -1,0 +1,32 @@
+name: Aggregate owned connection ledger
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-aggregate-owned-connection.rs'
+      - 'verification/actor-mailbox-credit-ledger.rs'
+      - '.github/workflows/actor-aggregate-owned-connection.yml'
+  push:
+    branches:
+      - 'prototype/aggregate-owned-connection-ledger-20261209'
+permissions:
+  contents: read
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and execute aggregate ownership matrix
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-aggregate-owned-connection.rs)" = 33397d0221b1a2d480c76765be5cde184f008ae9
+          test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-aggregate-owned-connection.rs -o "$RUNNER_TEMP/aggregate"
+          "$RUNNER_TEMP/aggregate"
+          node verification/actor-aggregate-connection-credit.mjs

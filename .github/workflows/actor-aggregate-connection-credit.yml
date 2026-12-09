@@ -4,6 +4,8 @@ on:
     paths:
       - 'verification/actor-aggregate-connection-credit.mjs'
       - 'verification/actor-aggregate-stream-credit.mjs'
+      - 'verification/actor-aggregate-stream-credit.rs'
+      - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
   push:
     branches:
@@ -30,3 +32,7 @@ jobs:
           node verification/actor-aggregate-stream-credit.mjs
           node verification/actor-aggregate-connection-credit.mjs
           node verification/actor-credit-interleavings.mjs
+          test "$(git hash-object verification/actor-aggregate-stream-credit.rs)" = 46fd866edc5b89f98dbf940b15e8e7d8d73f7660
+          test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-aggregate-stream-credit.rs -o "$RUNNER_TEMP/aggregate-stream"
+          "$RUNNER_TEMP/aggregate-stream"

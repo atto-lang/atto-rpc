@@ -12,6 +12,7 @@ on:
       - 'verification/actor-continuation-fencing.go'
       - 'verification/actor-owned-continuation.rs'
       - 'verification/check-owned-continuation-compile.py'
+      - 'verification/actor-activation-scope.smt2'
       - 'verification/actor-owned-continuation-custody.mjs'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
@@ -69,6 +70,11 @@ jobs:
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/u64-expected.txt"
           diff -u "$RUNNER_TEMP/u64-expected.txt" "$RUNNER_TEMP/u64-proof.txt"
           cat "$RUNNER_TEMP/u64-proof.txt"
+          test "$(git hash-object verification/actor-activation-scope.smt2)" = bafb7dbd73a6eb8f5a978ce18ccdb9e9f2935b7b
+          z3 -smt2 verification/actor-activation-scope.smt2 > "$RUNNER_TEMP/activation-scope.txt"
+          printf 'unsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/activation-scope-expected.txt"
+          diff -u "$RUNNER_TEMP/activation-scope-expected.txt" "$RUNNER_TEMP/activation-scope.txt"
+          cat "$RUNNER_TEMP/activation-scope.txt"
           test "$(git hash-object verification/actor-aggregate-stream-credit.rs)" = 0597c70ed595c930f0e21a2f0132fbd9e04cb338
           test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
           rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-aggregate-stream-credit.rs -o "$RUNNER_TEMP/aggregate-stream"

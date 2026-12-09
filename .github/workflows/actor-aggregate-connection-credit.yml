@@ -10,6 +10,8 @@ on:
       - 'verification/actor-credit-u64.smt2'
       - 'verification/actor-suspended-cancellation.mjs'
       - 'verification/actor-continuation-fencing.go'
+      - 'verification/actor-owned-continuation.rs'
+      - 'verification/actor-owned-continuation-custody.mjs'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
   push:
@@ -44,6 +46,11 @@ jobs:
           test "$(git hash-object verification/actor-continuation-fencing.go)" = 18d07e48883554e5918e6b3bbcdf2c673b2b813d
           go version
           go run -race verification/actor-continuation-fencing.go
+          test "$(git hash-object verification/actor-owned-continuation-custody.mjs)" = a067f051a0822d2a9072c0562657417b9c45189c
+          node verification/actor-owned-continuation-custody.mjs
+          test "$(git hash-object verification/actor-owned-continuation.rs)" = 66a8be24c064c5d09c67266733042c7ffadc7c02
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-owned-continuation.rs -o "$RUNNER_TEMP/owned-continuation"
+          "$RUNNER_TEMP/owned-continuation"
           test "$(git hash-object verification/actor-aggregate-credit-symbolic.smt2)" = 64775c0e94f40e48f2b460477bc85211c16d554c
           z3 -smt2 verification/actor-aggregate-credit-symbolic.smt2 > "$RUNNER_TEMP/aggregate-proof.txt"
           printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/aggregate-expected.txt"

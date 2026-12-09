@@ -17,6 +17,7 @@ on:
       - 'verification/actor-multi-resource-disposition.mjs'
       - 'verification/actor-move-deferred-disposition.mjs'
       - 'verification/actor-interprocedural-disposition.mjs'
+      - 'verification/actor-recursive-disposition.mjs'
       - 'verification/actor-owned-continuation-custody.mjs'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
@@ -62,6 +63,8 @@ jobs:
           node verification/actor-move-deferred-disposition.mjs
           test "$(git hash-object verification/actor-interprocedural-disposition.mjs)" = 0a0ec9e24d5d481bf6d9c3fff8e35172df6a830c
           node verification/actor-interprocedural-disposition.mjs
+          test "$(git hash-object verification/actor-recursive-disposition.mjs)" = 763e327b2560ec7d42678bebe2229d236e06eebb
+          node verification/actor-recursive-disposition.mjs
           test "$(git hash-object verification/actor-owned-continuation.rs)" = 66a8be24c064c5d09c67266733042c7ffadc7c02
           rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-owned-continuation.rs -o "$RUNNER_TEMP/owned-continuation"
           "$RUNNER_TEMP/owned-continuation"

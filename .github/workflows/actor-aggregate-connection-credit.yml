@@ -14,6 +14,7 @@ on:
       - 'verification/check-owned-continuation-compile.py'
       - 'verification/actor-activation-scope.smt2'
       - 'verification/actor-affine-disposition-cfg.mjs'
+      - 'verification/actor-multi-resource-disposition.mjs'
       - 'verification/actor-owned-continuation-custody.mjs'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
@@ -53,6 +54,8 @@ jobs:
           node verification/actor-owned-continuation-custody.mjs
           test "$(git hash-object verification/actor-affine-disposition-cfg.mjs)" = e661e960f8b481c98555301c847a24b585a1ea46
           node verification/actor-affine-disposition-cfg.mjs
+          test "$(git hash-object verification/actor-multi-resource-disposition.mjs)" = 6c37250fad5dfeeee7fa4341741c2f4a6684ff04
+          node verification/actor-multi-resource-disposition.mjs
           test "$(git hash-object verification/actor-owned-continuation.rs)" = 66a8be24c064c5d09c67266733042c7ffadc7c02
           rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-owned-continuation.rs -o "$RUNNER_TEMP/owned-continuation"
           "$RUNNER_TEMP/owned-continuation"

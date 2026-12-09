@@ -6,6 +6,7 @@ on:
       - 'verification/actor-aggregate-stream-credit.mjs'
       - 'verification/actor-aggregate-stream-credit.rs'
       - 'verification/actor-aggregate-credit-symbolic.smt2'
+      - 'verification/actor-header-count-credit.smt2'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
   push:
@@ -40,6 +41,11 @@ jobs:
           printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/aggregate-expected.txt"
           diff -u "$RUNNER_TEMP/aggregate-expected.txt" "$RUNNER_TEMP/aggregate-proof.txt"
           cat "$RUNNER_TEMP/aggregate-proof.txt"
+          test "$(git hash-object verification/actor-header-count-credit.smt2)" = fccdcd1b9bcf02baf546514a189e1cbf650d85b4
+          z3 -smt2 verification/actor-header-count-credit.smt2 > "$RUNNER_TEMP/header-proof.txt"
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/header-expected.txt"
+          diff -u "$RUNNER_TEMP/header-expected.txt" "$RUNNER_TEMP/header-proof.txt"
+          cat "$RUNNER_TEMP/header-proof.txt"
           test "$(git hash-object verification/actor-aggregate-stream-credit.rs)" = 0597c70ed595c930f0e21a2f0132fbd9e04cb338
           test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
           rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-aggregate-stream-credit.rs -o "$RUNNER_TEMP/aggregate-stream"

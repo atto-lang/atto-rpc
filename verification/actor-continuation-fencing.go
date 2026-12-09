@@ -11,7 +11,7 @@ import (
 type phase uint8
 const (idle phase=iota; queued; running; suspended; draining)
 type lease struct { generation, attempt uint64; marker byte }
-type wake struct { generation, attempt uint64 }
+type wake struct { owner *slot; generation, attempt uint64 }
 type cleanup struct { generation uint64; marker byte }
 type slot struct {
  mu sync.Mutex
@@ -36,11 +36,11 @@ func (s *slot) start() *lease {
 func (s *slot) suspend(l *lease) (wake,bool) {
  s.mu.Lock(); defer s.mu.Unlock()
  if s.p!=running || l==nil || s.active!=l || s.cancelled || s.attempt==^uint64(0){return wake{},false}
- s.active=nil;s.attempt++;s.p=suspended;return wake{s.generation,s.attempt},true
+ s.active=nil;s.attempt++;s.p=suspended;return wake{s,s.generation,s.attempt},true
 }
 func (s *slot) resume(w wake) *lease {
  s.mu.Lock();defer s.mu.Unlock()
- if s.p!=suspended || s.cancelled || w.generation!=s.generation || w.attempt!=s.attempt{return nil}
+ if s.p!=suspended || s.cancelled || w.owner!=s || w.generation!=s.generation || w.attempt!=s.attempt{return nil}
  return s.grant()
 }
 func (s *slot) cancel(g uint64) bool {
@@ -91,5 +91,17 @@ func main(){
  }
  s:=&slot{generation:^uint64(0)};must(!s.admit());s.check()
  s=&slot{};must(s.admit());l:=s.start();s.attempt=^uint64(0);_,ok:=s.suspend(l);must(!ok);must(s.release(s.finish(l)));s.check()
- fmt.Printf("CONTINUATION_FENCING_PASS trials=%d contenders=8\n",trials)
+ // Equal generation/attempt counters on different slots are not interchangeable.
+ for i:=0;i<trials;i++{
+  a,b:=&slot{},&slot{};must(a.admit()&&b.admit())
+  la,lb:=a.start(),b.start();must(a.finish(lb)==nil&&b.finish(la)==nil)
+  wa,oka:=a.suspend(la);wb,okb:=b.suspend(lb);must(oka&&okb)
+  must(wa.generation==wb.generation&&wa.attempt==wb.attempt)
+  must(a.resume(wb)==nil&&b.resume(wa)==nil)
+  la,lb=a.resume(wa),b.resume(wb);must(la!=nil&&lb!=nil)
+  ca,cb:=a.finish(la),b.finish(lb);must(ca!=nil&&cb!=nil)
+  must(!a.release(cb)&&!b.release(ca));must(a.release(ca)&&b.release(cb))
+  a.check();b.check()
+ }
+ fmt.Printf("CONTINUATION_FENCING_PASS trials=%d contenders=8 foreign_slot_trials=%d\n",trials,trials)
 }

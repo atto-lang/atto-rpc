@@ -1,0 +1,32 @@
+name: Actor buffer ownership and refund ordering
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-buffer-raii.rs'
+      - 'verification/actor-buffer-refund-order.mjs'
+      - '.github/workflows/actor-buffer-refund-order.yml'
+  push:
+    branches:
+      - 'prototype/physical-buffer-refund-20261209'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact head and ownership reference checks
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-buffer-refund-order.mjs)" = b93451414e59178a8997555bd1ed8c4fd4e1a795
+          test "$(git hash-object verification/actor-buffer-raii.rs)" = a61bf7c55ec5e5026a84304f5d2302b72d7effe9
+          node verification/actor-buffer-refund-order.mjs
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-buffer-raii.rs -o "$RUNNER_TEMP/raii"
+          "$RUNNER_TEMP/raii"

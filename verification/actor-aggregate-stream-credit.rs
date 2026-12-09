@@ -157,6 +157,34 @@ mod concurrent {
         p.check();assert_eq!(p.locked().connections,0);assert_eq!(p.locked().ledger.global,ZERO);
         let r=p.open(0,1,false).unwrap();let (r,_,t,_)=r.feed(&b[..H],false).unwrap();assert!(t.is_none());drop(r);
         p.check();assert_eq!(p.locked().connections,0);assert_eq!(p.locked().ledger.global,ZERO);
+        // A connection is not a lease on actor generation. Retirement may occur
+        // while a header is being received; stale admission must fail and refund it.
+        let p=Pool::new(lim((2*H+1) as u64,1),lim((H+1) as u64,1),1);
+        let r=p.open(0,1,false).unwrap();
+        p.locked().ledger.retire(0).unwrap();
+        assert!(matches!(r.feed(&fixture(1),false),Err(Error::Generation)));
+        p.check();assert_eq!(p.locked().connections,0);assert_eq!(p.locked().ledger.global,ZERO);
+        let r=p.open(0,2,false).unwrap();
+        let mut invalid=fixture(1);invalid[0]^=1;
+        assert!(matches!(r.feed(&invalid,false),Err(Error::Phase)));
+        p.check();assert_eq!(p.locked().connections,0);assert_eq!(p.locked().ledger.global,ZERO);
+        // Multiple frames in one chunk: consume exactly one, never the next header.
+        let mut pair=fixture(1);pair.extend(fixture(0));
+        let r=p.open(0,2,false).unwrap();
+        let (r,used,t,blocked)=r.feed(&pair,false).unwrap();
+        assert_eq!(used,H+1);assert!(!blocked);drop(t.unwrap());
+        let (r,used,t,blocked)=r.feed(&pair[used..],false).unwrap();
+        assert_eq!(used,H);assert!(!blocked);drop(r);drop(t.unwrap());
+        p.check();assert_eq!(p.locked().connections,0);assert_eq!(p.locked().ledger.global,ZERO);
+        // Complete header with insufficient frame credit: closing frees the
+        // header only; an empty retry may complete a zero-payload frame.
+        let p=Pool::new(lim((2*H) as u64,1),lim(H as u64,1),2);
+        let r=p.open(0,1,false).unwrap();let q=p.open(1,1,false).unwrap();
+        let (r,used,t,blocked)=r.feed(&fixture(0),false).unwrap();
+        assert_eq!(used,H);assert!(t.is_none()&&blocked);drop(q);
+        let (r,used,t,blocked)=r.feed(&[],false).unwrap();
+        assert_eq!(used,0);assert!(!blocked);drop(r);drop(t.unwrap());
+        p.check();assert_eq!(p.locked().connections,0);assert_eq!(p.locked().ledger.global,ZERO);
         println!("AGGREGATE_RUST_STREAM_PASS split_cases={cases}");
     }
 }

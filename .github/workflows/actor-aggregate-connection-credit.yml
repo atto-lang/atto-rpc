@@ -11,6 +11,7 @@ on:
       - 'verification/actor-suspended-cancellation.mjs'
       - 'verification/actor-continuation-fencing.go'
       - 'verification/actor-owned-continuation.rs'
+      - 'verification/check-owned-continuation-compile.py'
       - 'verification/actor-owned-continuation-custody.mjs'
       - 'verification/actor-mailbox-credit-ledger.rs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
@@ -51,6 +52,8 @@ jobs:
           test "$(git hash-object verification/actor-owned-continuation.rs)" = 66a8be24c064c5d09c67266733042c7ffadc7c02
           rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-owned-continuation.rs -o "$RUNNER_TEMP/owned-continuation"
           "$RUNNER_TEMP/owned-continuation"
+          test "$(git hash-object verification/check-owned-continuation-compile.py)" = cc63ba06fe94ab8eb8a222c67ea1a49e4a7c4999
+          python3 verification/check-owned-continuation-compile.py verification/actor-owned-continuation.rs
           test "$(git hash-object verification/actor-aggregate-credit-symbolic.smt2)" = 64775c0e94f40e48f2b460477bc85211c16d554c
           z3 -smt2 verification/actor-aggregate-credit-symbolic.smt2 > "$RUNNER_TEMP/aggregate-proof.txt"
           printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/aggregate-expected.txt"

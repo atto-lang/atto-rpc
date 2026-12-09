@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'verification/actor-aggregate-connection-credit.mjs'
+      - 'verification/actor-aggregate-stream-credit.mjs'
       - '.github/workflows/actor-aggregate-connection-credit.yml'
   push:
     branches:
@@ -25,5 +26,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           test "$(git hash-object verification/actor-aggregate-connection-credit.mjs)" = 1fd888186fe0b9bd9a8c2138ea4c9976250642b7
+          test "$(git hash-object verification/actor-aggregate-stream-credit.mjs)" = 4274d6809a1eb5fb18b0923813f9b406980dc188
+          node verification/actor-aggregate-stream-credit.mjs
           node verification/actor-aggregate-connection-credit.mjs
           node verification/actor-credit-interleavings.mjs

@@ -41,7 +41,7 @@ jobs:
           node verification/actor-credit-interleavings.mjs
           test "$(git hash-object verification/actor-suspended-cancellation.mjs)" = c26457a99c3fa3afd3c691632d2dd242c880ec64
           node verification/actor-suspended-cancellation.mjs
-          test "$(git hash-object verification/actor-continuation-fencing.go)" = f34a145eeb89023087c6b04eb338d6624124d270
+          test "$(git hash-object verification/actor-continuation-fencing.go)" = b4a18ef785f3201350db09661e9a95a74bd0e343
           go version
           go run -race verification/actor-continuation-fencing.go
           test "$(git hash-object verification/actor-aggregate-credit-symbolic.smt2)" = 64775c0e94f40e48f2b460477bc85211c16d554c

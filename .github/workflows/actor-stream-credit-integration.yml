@@ -1,0 +1,30 @@
+name: Actor stream and credit integration reference
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-stream-credit-integration.mjs'
+      - '.github/workflows/actor-stream-credit-integration.yml'
+  push:
+    branches:
+      - 'prototype/stream-credit-integration-20261209'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact head and integration checks
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-stream-credit-integration.mjs)" = 4de36f0a3aefd2add09a6ab7caa2ad5365291a4d
+          node verification/actor-stream-credit-integration.mjs
+          node verification/actor-mailbox-credit-conservation.mjs
+          node verification/actor-envelope-streaming-v1.mjs

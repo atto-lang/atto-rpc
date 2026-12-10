@@ -1,0 +1,37 @@
+name: Candidate actor envelope host-language parity
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-envelope-fixed-v1.*'
+      - '.github/workflows/actor-envelope-host-parity.yml'
+  push:
+    branches:
+      - 'prototype/actor-envelope-rust-parity-20261209'
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact head and host codec equivalence
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-envelope-fixed-v1.mjs)" = 3867eb1a66e9c407873418166836b6f601dc19f6
+          test "$(git hash-object verification/actor-envelope-fixed-v1.rs)" = 212fb106083cbf0d97eb15c978cb8c533c7a6067
+          test "$(git hash-object verification/actor-envelope-fixed-v1.go)" = 5846ace56f4e72b6c51f1ce721cf06aeb7db73a7
+          node --version
+          rustc --version
+          go version
+          node verification/actor-envelope-fixed-v1.mjs | tee "$RUNNER_TEMP/js-envelope.json"
+          rustc --edition=2021 -D warnings verification/actor-envelope-fixed-v1.rs -o "$RUNNER_TEMP/rust-envelope"
+          "$RUNNER_TEMP/rust-envelope" | tee "$RUNNER_TEMP/rust-envelope.txt"
+          go run verification/actor-envelope-fixed-v1.go | tee "$RUNNER_TEMP/go-envelope.txt"
+          node -e 'const fs=require("fs"),p=process.env.RUNNER_TEMP,j=JSON.parse(fs.readFileSync(p+"/js-envelope.json","utf8"));for(const name of ["rust","go"]){const lines=fs.readFileSync(p+"/"+name+"-envelope.txt","utf8").trim().split("\n");if(lines[0]!=="GOLDEN_HEX="+j.goldenHex)throw Error(name+" golden mismatch");}console.log("HOST_CODEC_GOLDEN_PARITY_PASS");'

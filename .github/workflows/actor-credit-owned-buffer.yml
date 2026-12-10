@@ -1,0 +1,40 @@
+name: Symbolic actor credits and owned buffer ledger
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-credit-symbolic.smt2'
+      - 'verification/actor-credit-owned-buffer.rs'
+      - 'verification/actor-mailbox-credit-ledger.rs'
+      - '.github/workflows/actor-credit-owned-buffer.yml'
+  push:
+    branches:
+      - 'formal/raii-ledger-symbolic-20261209'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
+      - name: Verify exact candidate and execute proof and Rust ledger
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-credit-symbolic.smt2)" = 2e15b55847dfed3bfb58c9607f6aa0055e337e1b
+          test "$(git hash-object verification/actor-credit-owned-buffer.rs)" = b871ba97e5f5971c9ed19f751ef853f13cc543e0
+          test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
+          z3 -version
+          z3 -smt2 verification/actor-credit-symbolic.smt2 > "$RUNNER_TEMP/credit-proof.txt"
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/expected.txt"
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/credit-proof.txt"
+          cat "$RUNNER_TEMP/credit-proof.txt"
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-credit-owned-buffer.rs -o "$RUNNER_TEMP/owned-credit"
+          "$RUNNER_TEMP/owned-credit"

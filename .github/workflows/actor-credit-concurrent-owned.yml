@@ -1,0 +1,33 @@
+name: Concurrent owned actor credit ledger
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-credit-concurrent-owned.rs'
+      - 'verification/actor-mailbox-credit-ledger.rs'
+      - '.github/workflows/actor-credit-concurrent-owned.yml'
+  push:
+    branches:
+      - 'prototype/concurrent-owned-credit-ledger-20261209'
+permissions:
+  contents: read
+jobs:
+  concurrent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute threaded ledger
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-credit-concurrent-owned.rs)" = e25d1dbfb80742cc3b0ea2e6b1c52b339197fd7f
+          test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
+          rustc --version
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-credit-concurrent-owned.rs -o "$RUNNER_TEMP/concurrent-credit"
+          "$RUNNER_TEMP/concurrent-credit"
+          node verification/actor-credit-interleavings.mjs

@@ -1,0 +1,30 @@
+name: Candidate actor envelope streaming contract
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-envelope-streaming-v1.mjs'
+      - '.github/workflows/actor-envelope-streaming.yml'
+  push:
+    branches:
+      - 'prototype/actor-envelope-streaming-20261209'
+permissions:
+  contents: read
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and bounded streaming fixtures
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-envelope-streaming-v1.mjs)" = c5916770b5da38e9b1386b9f4ab4d3c9df31420b
+          node verification/actor-envelope-fixed-v1.mjs > "$RUNNER_TEMP/codec.json"
+          node verification/actor-envelope-streaming-v1.mjs > "$RUNNER_TEMP/stream.json"
+          node -e 'const fs=require("fs"),p=process.env.RUNNER_TEMP,a=JSON.parse(fs.readFileSync(p+"/codec.json")),b=JSON.parse(fs.readFileSync(p+"/stream.json"));if(a.goldenHex!==b.goldenHex||b.positives!==472||b.negatives!==341||b.peakRetainedBytes>b.limit)throw Error("stream contract mismatch");console.log(b);'

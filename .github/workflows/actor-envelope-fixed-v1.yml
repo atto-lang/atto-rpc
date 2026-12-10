@@ -1,0 +1,28 @@
+name: Candidate actor envelope byte contract
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-envelope-fixed-v1.mjs'
+      - '.github/workflows/actor-envelope-fixed-v1.yml'
+  push:
+    branches:
+      - 'prototype/actor-envelope-fixed-v1-20261209'
+permissions:
+  contents: read
+jobs:
+  codec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact candidate and execute codec checks
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git hash-object verification/actor-envelope-fixed-v1.mjs
+          node verification/actor-envelope-fixed-v1.mjs

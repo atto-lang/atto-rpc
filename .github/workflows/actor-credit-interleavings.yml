@@ -1,0 +1,29 @@
+name: Actor credit interleavings
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-credit-interleavings.mjs'
+      - '.github/workflows/actor-credit-interleavings.yml'
+  push:
+    branches:
+      - 'formal/concurrent-credit-admission-20261209'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and replay interleavings
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-credit-interleavings.mjs)" = d70601ae04e4f99ce3d9c84eb03c38d2c5dfc742
+          node verification/actor-credit-interleavings.mjs
+          node verification/actor-buffer-refund-order.mjs

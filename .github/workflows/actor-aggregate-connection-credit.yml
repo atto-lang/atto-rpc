@@ -1,0 +1,96 @@
+name: Aggregate actor connection and frame credits
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-aggregate-connection-credit.mjs'
+      - 'verification/actor-aggregate-stream-credit.mjs'
+      - 'verification/actor-aggregate-stream-credit.rs'
+      - 'verification/actor-aggregate-credit-symbolic.smt2'
+      - 'verification/actor-header-count-credit.smt2'
+      - 'verification/actor-credit-u64.smt2'
+      - 'verification/actor-suspended-cancellation.mjs'
+      - 'verification/actor-continuation-fencing.go'
+      - 'verification/actor-owned-continuation.rs'
+      - 'verification/check-owned-continuation-compile.py'
+      - 'verification/actor-activation-scope.smt2'
+      - 'verification/actor-affine-disposition-cfg.mjs'
+      - 'verification/actor-multi-resource-disposition.mjs'
+      - 'verification/actor-move-deferred-disposition.mjs'
+      - 'verification/actor-interprocedural-disposition.mjs'
+      - 'verification/actor-recursive-disposition.mjs'
+      - 'verification/actor-owned-continuation-custody.mjs'
+      - 'verification/actor-mailbox-credit-ledger.rs'
+      - '.github/workflows/actor-aggregate-connection-credit.yml'
+  push:
+    branches:
+      - 'formal/aggregate-connection-credit-20261209'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
+      - name: Exact source and aggregate resource model
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-aggregate-connection-credit.mjs)" = 1fd888186fe0b9bd9a8c2138ea4c9976250642b7
+          test "$(git hash-object verification/actor-aggregate-stream-credit.mjs)" = 4274d6809a1eb5fb18b0923813f9b406980dc188
+          node verification/actor-aggregate-stream-credit.mjs
+          node verification/actor-aggregate-connection-credit.mjs
+          node verification/actor-credit-interleavings.mjs
+          test "$(git hash-object verification/actor-suspended-cancellation.mjs)" = c26457a99c3fa3afd3c691632d2dd242c880ec64
+          node verification/actor-suspended-cancellation.mjs
+          test "$(git hash-object verification/actor-continuation-fencing.go)" = 18d07e48883554e5918e6b3bbcdf2c673b2b813d
+          go version
+          go run -race verification/actor-continuation-fencing.go
+          test "$(git hash-object verification/actor-owned-continuation-custody.mjs)" = a067f051a0822d2a9072c0562657417b9c45189c
+          node verification/actor-owned-continuation-custody.mjs
+          test "$(git hash-object verification/actor-affine-disposition-cfg.mjs)" = e661e960f8b481c98555301c847a24b585a1ea46
+          node verification/actor-affine-disposition-cfg.mjs
+          test "$(git hash-object verification/actor-multi-resource-disposition.mjs)" = 6c37250fad5dfeeee7fa4341741c2f4a6684ff04
+          node verification/actor-multi-resource-disposition.mjs
+          test "$(git hash-object verification/actor-move-deferred-disposition.mjs)" = 60449c30835ab98b0925fb6356c99a8379f26714
+          node verification/actor-move-deferred-disposition.mjs
+          test "$(git hash-object verification/actor-interprocedural-disposition.mjs)" = 0a0ec9e24d5d481bf6d9c3fff8e35172df6a830c
+          node verification/actor-interprocedural-disposition.mjs
+          test "$(git hash-object verification/actor-recursive-disposition.mjs)" = 763e327b2560ec7d42678bebe2229d236e06eebb
+          node verification/actor-recursive-disposition.mjs
+          test "$(git hash-object verification/actor-owned-continuation.rs)" = 66a8be24c064c5d09c67266733042c7ffadc7c02
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-owned-continuation.rs -o "$RUNNER_TEMP/owned-continuation"
+          "$RUNNER_TEMP/owned-continuation"
+          test "$(git hash-object verification/check-owned-continuation-compile.py)" = cc63ba06fe94ab8eb8a222c67ea1a49e4a7c4999
+          python3 verification/check-owned-continuation-compile.py verification/actor-owned-continuation.rs
+          test "$(git hash-object verification/actor-aggregate-credit-symbolic.smt2)" = 64775c0e94f40e48f2b460477bc85211c16d554c
+          z3 -smt2 verification/actor-aggregate-credit-symbolic.smt2 > "$RUNNER_TEMP/aggregate-proof.txt"
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/aggregate-expected.txt"
+          diff -u "$RUNNER_TEMP/aggregate-expected.txt" "$RUNNER_TEMP/aggregate-proof.txt"
+          cat "$RUNNER_TEMP/aggregate-proof.txt"
+          test "$(git hash-object verification/actor-header-count-credit.smt2)" = fccdcd1b9bcf02baf546514a189e1cbf650d85b4
+          z3 -smt2 verification/actor-header-count-credit.smt2 > "$RUNNER_TEMP/header-proof.txt"
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/header-expected.txt"
+          diff -u "$RUNNER_TEMP/header-expected.txt" "$RUNNER_TEMP/header-proof.txt"
+          cat "$RUNNER_TEMP/header-proof.txt"
+          test "$(git hash-object verification/actor-credit-u64.smt2)" = 860f6f53d50a46c95e970628bd75d94009353239
+          z3 -smt2 verification/actor-credit-u64.smt2 > "$RUNNER_TEMP/u64-proof.txt"
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/u64-expected.txt"
+          diff -u "$RUNNER_TEMP/u64-expected.txt" "$RUNNER_TEMP/u64-proof.txt"
+          cat "$RUNNER_TEMP/u64-proof.txt"
+          test "$(git hash-object verification/actor-activation-scope.smt2)" = bafb7dbd73a6eb8f5a978ce18ccdb9e9f2935b7b
+          z3 -smt2 verification/actor-activation-scope.smt2 > "$RUNNER_TEMP/activation-scope.txt"
+          printf 'unsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > "$RUNNER_TEMP/activation-scope-expected.txt"
+          diff -u "$RUNNER_TEMP/activation-scope-expected.txt" "$RUNNER_TEMP/activation-scope.txt"
+          cat "$RUNNER_TEMP/activation-scope.txt"
+          test "$(git hash-object verification/actor-aggregate-stream-credit.rs)" = 0597c70ed595c930f0e21a2f0132fbd9e04cb338
+          test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-aggregate-stream-credit.rs -o "$RUNNER_TEMP/aggregate-stream"
+          "$RUNNER_TEMP/aggregate-stream"

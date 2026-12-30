@@ -1,0 +1,29 @@
+name: Actor mailbox credit conservation model
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-mailbox-credit-conservation.mjs'
+      - '.github/workflows/actor-mailbox-credit.yml'
+  push:
+    branches:
+      - 'formal/actor-mailbox-credit-conservation-20261209'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact candidate credit model
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-mailbox-credit-conservation.mjs)" = 9649b5fb59836c78601ca3b65a5fd0c6e7a08801
+          node verification/actor-mailbox-credit-conservation.mjs
+          node verification/actor-envelope-streaming-v1.mjs

@@ -1,0 +1,31 @@
+name: Rust mailbox credit ledger
+on:
+  pull_request:
+    paths:
+      - 'verification/actor-mailbox-credit-ledger.rs'
+      - '.github/workflows/actor-mailbox-credit-ledger.yml'
+  push:
+    branches:
+      - 'prototype/rust-mailbox-credit-ledger-20261209'
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify candidate and execute Rust capacity matrix
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object verification/actor-mailbox-credit-ledger.rs)" = 2f768c343f333c9070d602cf124c2882733080b8
+          rustc --version
+          rustc --edition=2021 -D warnings -C overflow-checks=yes verification/actor-mailbox-credit-ledger.rs -o "$RUNNER_TEMP/ledger"
+          "$RUNNER_TEMP/ledger"
+          node verification/actor-mailbox-credit-conservation.mjs

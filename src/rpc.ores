@@ -89,13 +89,13 @@ define module rpc as
         return false;
       fi
 
-      for (let int index = 0; index < self.field_count(); index = index + 1) {
+      for (let int index = 0; index < self.field_count(); set index <- index + 1) {
         val FieldDef field_value = self.fields_value.get(index);
         if !field_value.is_valid(); then
           return false;
         fi
 
-        for (let int earlier = 0; earlier < index; earlier = earlier + 1) {
+        for (let int earlier = 0; earlier < index; set earlier <- earlier + 1) {
           val FieldDef previous = self.fields_value.get(earlier);
           if previous.name == field_value.name || previous.number == field_value.number; then
             return false;
@@ -466,13 +466,13 @@ define module rpc as
     pub build(): Result<ContractSet, String> {
       // Every named message field must resolve inside this contract set.
       for (const owner_message of self.messages_value) {
-        for (let int field_index = 0; field_index < owner_message.field_count(); field_index = field_index + 1) {
+        for (let int field_index = 0; field_index < owner_message.field_count(); set field_index <- field_index + 1) {
           val FieldDef field_value = owner_message.field_at(field_index);
           if field_value.type_value.is_named(); then
             let bool named_type_found = false;
             for (const candidate_message of self.messages_value) {
               if candidate_message.name == field_value.type_value.name; then
-                named_type_found = true;
+                set named_type_found <- true;
               fi
             }
             if !named_type_found; then
@@ -489,10 +489,10 @@ define module rpc as
 
         for (const message_value of self.messages_value) {
           if message_value.name == method_value.request_type; then
-            request_found = true;
+            set request_found <- true;
           fi
           if message_value.name == method_value.response_type; then
-            response_found = true;
+            set response_found <- true;
           fi
         }
 
@@ -517,7 +517,7 @@ define module rpc as
                method_value.streaming_kind != handler_value.streaming_kind; then
               return Err("HTTP/RPC contract metadata mismatch");
             fi
-            found = true;
+            set found <- true;
           fi
         }
         if !found; then
@@ -533,8 +533,8 @@ define module rpc as
 
         for (const handler_value of self.http_handlers_value) {
           if handler_value.contract_id == binding_value.contract_id; then
-            handler_found = true;
-            request_type_name = handler_value.request_type;
+            set handler_found <- true;
+            set request_type_name <- handler_value.request_type;
           fi
         }
 
@@ -545,10 +545,10 @@ define module rpc as
         let bool request_field_found = false;
         for (const message_value of self.messages_value) {
           if message_value.name == request_type_name; then
-            for (let int field_index = 0; field_index < message_value.field_count(); field_index = field_index + 1) {
+            for (let int field_index = 0; field_index < message_value.field_count(); set field_index <- field_index + 1) {
               val FieldDef request_field = message_value.field_at(field_index);
               if request_field.name == binding_value.field_name; then
-                request_field_found = true;
+                set request_field_found <- true;
                 if binding_value.location == 0 && !request_field.required; then
                   return Err("HTTP path field must be required");
                 fi
@@ -1040,7 +1040,7 @@ define module rpc as
     out.newline();
     out.line("  \"$defs\": {");
 
-    for (let int message_index = 0; message_index < contracts.message_count(); message_index = message_index + 1) {
+    for (let int message_index = 0; message_index < contracts.message_count(); set message_index <- message_index + 1) {
       val MessageDef message_value = contracts.message_at(message_index);
       out.write("    \"");
       out.write(message_value.name);
@@ -1049,7 +1049,7 @@ define module rpc as
       out.line("      \"additionalProperties\": false,");
       out.line("      \"properties\": {");
 
-      for (let int field_index = 0; field_index < message_value.field_count(); field_index = field_index + 1) {
+      for (let int field_index = 0; field_index < message_value.field_count(); set field_index <- field_index + 1) {
         val FieldDef field_value = message_value.field_at(field_index);
         out.write("        \"");
         out.write(field_value.name);
@@ -1072,15 +1072,15 @@ define module rpc as
       out.line("      },");
 
       let int required_count = 0;
-      for (let int required_index = 0; required_index < message_value.field_count(); required_index = required_index + 1) {
+      for (let int required_index = 0; required_index < message_value.field_count(); set required_index <- required_index + 1) {
         if message_value.field_at(required_index).required; then
-          required_count = required_count + 1;
+          set required_count <- required_count + 1;
         fi
       }
 
       out.write("      \"required\": [");
       let int emitted_required = 0;
-      for (let int required_index = 0; required_index < message_value.field_count(); required_index = required_index + 1) {
+      for (let int required_index = 0; required_index < message_value.field_count(); set required_index <- required_index + 1) {
         val FieldDef required_field = message_value.field_at(required_index);
         if required_field.required; then
           if emitted_required > 0; then
@@ -1089,7 +1089,7 @@ define module rpc as
           out.write("\"");
           out.write(required_field.name);
           out.write("\"");
-          emitted_required = emitted_required + 1;
+          set emitted_required <- emitted_required + 1;
         fi
       }
       out.newline();
@@ -1118,13 +1118,13 @@ define module rpc as
     out.line("import \"google/protobuf/timestamp.proto\";");
     out.newline();
 
-    for (let int message_index = 0; message_index < contracts.message_count(); message_index = message_index + 1) {
+    for (let int message_index = 0; message_index < contracts.message_count(); set message_index <- message_index + 1) {
       val MessageDef message_value = contracts.message_at(message_index);
       out.write("message ");
       out.write(message_value.name);
       out.line(" {");
 
-      for (let int field_index = 0; field_index < message_value.field_count(); field_index = field_index + 1) {
+      for (let int field_index = 0; field_index < message_value.field_count(); set field_index <- field_index + 1) {
         val FieldDef field_value = message_value.field_at(field_index);
         out.write("  ");
         if field_value.repeated; then
@@ -1145,12 +1145,12 @@ define module rpc as
     }
 
     // Emit one service block per unique service name.
-    for (let int method_index = 0; method_index < contracts.method_count(); method_index = method_index + 1) {
+    for (let int method_index = 0; method_index < contracts.method_count(); set method_index <- method_index + 1) {
       val RpcMethodDef method_value = contracts.method_at(method_index);
       let bool seen = false;
-      for (let int earlier = 0; earlier < method_index; earlier = earlier + 1) {
+      for (let int earlier = 0; earlier < method_index; set earlier <- earlier + 1) {
         if contracts.method_at(earlier).service == method_value.service; then
-          seen = true;
+          set seen <- true;
         fi
       }
 
@@ -1159,7 +1159,7 @@ define module rpc as
         out.write(method_value.service);
         out.line(" {");
 
-        for (let int sibling_index = 0; sibling_index < contracts.method_count(); sibling_index = sibling_index + 1) {
+        for (let int sibling_index = 0; sibling_index < contracts.method_count(); set sibling_index <- sibling_index + 1) {
           val RpcMethodDef sibling = contracts.method_at(sibling_index);
           if sibling.service == method_value.service; then
             out.write("  rpc ");
@@ -1196,13 +1196,13 @@ define module rpc as
     out.line("encoding map-int-keys");
     out.newline();
 
-    for (let int message_index = 0; message_index < contracts.message_count(); message_index = message_index + 1) {
+    for (let int message_index = 0; message_index < contracts.message_count(); set message_index <- message_index + 1) {
       val MessageDef message_value = contracts.message_at(message_index);
       out.write("message ");
       out.write(message_value.name);
       out.line(" {");
 
-      for (let int field_index = 0; field_index < message_value.field_count(); field_index = field_index + 1) {
+      for (let int field_index = 0; field_index < message_value.field_count(); set field_index <- field_index + 1) {
         val FieldDef field_value = message_value.field_at(field_index);
         out.write("  ");
         out.write(field_value.number_text);
@@ -1228,7 +1228,7 @@ define module rpc as
       out.newline();
     }
 
-    for (let int method_index = 0; method_index < contracts.method_count(); method_index = method_index + 1) {
+    for (let int method_index = 0; method_index < contracts.method_count(); set method_index <- method_index + 1) {
       val RpcMethodDef method_value = contracts.method_at(method_index);
       out.write("rpc ");
       out.write(method_value.service);
@@ -1264,13 +1264,13 @@ define module rpc as
     out.line(";");
     out.newline();
 
-    for (let int message_index = 0; message_index < contracts.message_count(); message_index = message_index + 1) {
+    for (let int message_index = 0; message_index < contracts.message_count(); set message_index <- message_index + 1) {
       val MessageDef message_value = contracts.message_at(message_index);
       out.write("model ");
       out.write(message_value.name);
       out.line(" {");
 
-      for (let int field_index = 0; field_index < message_value.field_count(); field_index = field_index + 1) {
+      for (let int field_index = 0; field_index < message_value.field_count(); set field_index <- field_index + 1) {
         val FieldDef field_value = message_value.field_at(field_index);
         out.write("  ");
         out.write(field_value.name);
@@ -1294,7 +1294,7 @@ define module rpc as
     // Build an operation-specific HTTP request projection. Explicit path,
     // query, header, and cookie fields become TypeSpec metadata; all unbound
     // request fields remain body data under TypeSpec's normal HTTP rules.
-    for (let int method_index = 0; method_index < contracts.method_count(); method_index = method_index + 1) {
+    for (let int method_index = 0; method_index < contracts.method_count(); set method_index <- method_index + 1) {
       val RpcMethodDef method_value = contracts.method_at(method_index);
       val Option<HttpHandlerDef> http_value = contracts.http_by_contract(method_value.contract_id);
 
@@ -1309,7 +1309,7 @@ define module rpc as
           out.write(method_value.name);
           out.line("_HttpRequest {");
 
-          for (let int field_index = 0; field_index < request_message.field_count(); field_index = field_index + 1) {
+          for (let int field_index = 0; field_index < request_message.field_count(); set field_index <- field_index + 1) {
             val FieldDef field_value = request_message.field_at(field_index);
             val Option<HttpFieldBindingDef> binding_value =
               contracts.http_field_binding(method_value.contract_id, field_value.name);
@@ -1352,12 +1352,12 @@ define module rpc as
 
     // TypeSpec operations are scoped by RPC service so identical method names
     // in different services remain distinct, exactly like protobuf services.
-    for (let int method_index = 0; method_index < contracts.method_count(); method_index = method_index + 1) {
+    for (let int method_index = 0; method_index < contracts.method_count(); set method_index <- method_index + 1) {
       val RpcMethodDef first_method = contracts.method_at(method_index);
       let bool service_seen = false;
-      for (let int earlier = 0; earlier < method_index; earlier = earlier + 1) {
+      for (let int earlier = 0; earlier < method_index; set earlier <- earlier + 1) {
         if contracts.method_at(earlier).service == first_method.service; then
-          service_seen = true;
+          set service_seen <- true;
         fi
       }
 
@@ -1366,7 +1366,7 @@ define module rpc as
         out.write(first_method.service);
         out.line(" {");
 
-        for (let int sibling_index = 0; sibling_index < contracts.method_count(); sibling_index = sibling_index + 1) {
+        for (let int sibling_index = 0; sibling_index < contracts.method_count(); set sibling_index <- sibling_index + 1) {
           val RpcMethodDef method_value = contracts.method_at(sibling_index);
           if method_value.service == first_method.service; then
             val Option<HttpHandlerDef> http_value = contracts.http_by_contract(method_value.contract_id);
